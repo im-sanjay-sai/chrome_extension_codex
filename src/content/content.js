@@ -1,5 +1,5 @@
 (function contentModule(App) {
-  if (window.FormMemoryContent?.version === "0.1.0") return;
+  if (window.FormMemoryContent?.version === "0.2.0") return;
 
   const state = {
     captureActive: false,
@@ -138,6 +138,55 @@
     return { root, body, note, actions };
   }
 
+  function pageContext() {
+    return {
+      url: location.href,
+      host: location.host,
+      path: location.pathname,
+      title: document.title,
+      headings: [...document.querySelectorAll("h1,h2,h3")]
+        .map((node) => App.dom.normalize(node.innerText || node.textContent || ""))
+        .filter(Boolean)
+        .slice(0, 12)
+    };
+  }
+
+  function fieldCurrentValue(element) {
+    const kind = App.dom.inputKind(element);
+    if (kind === "checkbox" || kind === "radio") return element.checked ? element.value || "checked" : "";
+    if (kind === "select") {
+      return [...element.selectedOptions]
+        .map((option) => option.textContent || option.value || "")
+        .join(", ");
+    }
+    if (element.isContentEditable) return element.textContent || "";
+    return element.value || "";
+  }
+
+  function smartFieldPayload(element, index) {
+    const fingerprint = App.dom.fingerprint(element);
+    return {
+      fieldId: `field_${index}`,
+      label: fingerprint.accessibleName || fingerprint.fieldKey || "(unlabeled field)",
+      inputKind: fingerprint.inputKind,
+      fieldKey: fingerprint.fieldKey,
+      placeholder: fingerprint.placeholder,
+      optionTexts: fingerprint.optionTexts || [],
+      currentValue: fieldCurrentValue(element).slice(0, 300),
+      required: Boolean(element.required || element.getAttribute("aria-required") === "true"),
+      fingerprint
+    };
+  }
+
+  function collectSmartPayload() {
+    const fields = App.dom.usableFields().map(smartFieldPayload);
+    return {
+      ok: true,
+      page: pageContext(),
+      fields
+    };
+  }
+
   async function showCaptureModal(element) {
     state.captureActive = false;
     if (state.hovered) state.hovered.classList.remove("fm-field-hover");
@@ -255,18 +304,22 @@
     };
   }
 
-  async function previewAutofill() {
+  function showPreviewMatches({
+    title,
+    subtitle,
+    matches,
+    emptyText = "No fields matched."
+  }) {
     closeAll();
-    const { matches } = await getPageMatches();
     const { body, note, actions } = modal(
       "fm-preview-modal",
-      "Autofill Preview",
-      `${matches.length} saved rule match(es) on this page`
+      title,
+      subtitle
     );
 
     if (!matches.length) {
       const empty = document.createElement("p");
-      empty.textContent = "No saved rules matched this page. Use Capture Field first.";
+      empty.textContent = emptyText;
       body.append(empty);
     } else {
       const table = document.createElement("table");
@@ -337,6 +390,47 @@
     };
   }
 
+  async function previewAutofill() {
+    const { matches } = await getPageMatches();
+    return showPreviewMatches({
+      title: "Autofill Preview",
+      subtitle: `${matches.length} saved rule match(es) on this page`,
+      matches,
+      emptyText: "No saved rules matched this page. Use Capture Field first."
+    });
+  }
+
+  function previewSmartPlan(plan = {}) {
+    const fields = App.dom.usableFields();
+    const byId = new Map(fields.map((element, index) => [`field_${index}`, element]));
+    const fills = Array.isArray(plan.fills) ? plan.fills : [];
+    const matches = fills
+      .map((fill) => {
+        const element = byId.get(fill.fieldId);
+        if (!element) return null;
+        const fingerprint = App.dom.fingerprint(element);
+        return {
+          id: fill.fieldId,
+          element,
+          fingerprint,
+          rule: { valueSource: "codex" },
+          score: Math.max(0, Math.min(100, Number(fill.confidence || 0))),
+          value: String(fill.value || ""),
+          label: fingerprint.accessibleName || fingerprint.fieldKey || "(unlabeled field)",
+          inputKind: fingerprint.inputKind,
+          reason: fill.reason || "Codex inferred match"
+        };
+      })
+      .filter((match) => match && match.value);
+
+    return showPreviewMatches({
+      title: "Codex Smart Fill",
+      subtitle: `${matches.length} Codex planned fill(s) on this page`,
+      matches,
+      emptyText: "Codex did not return any confident fills for this page."
+    });
+  }
+
   async function scanPage() {
     const { fields, matches } = await getPageMatches();
     return {
@@ -346,12 +440,14 @@
     };
   }
 
-  async function handleCommand(command) {
+  async function handleCommand(command, payload = null) {
     if (command === "capture") return startCapture();
     if (command === "preview" || command === "run") return previewAutofill();
+    if (command === "smartPayload") return collectSmartPayload();
+    if (command === "smartPreview") return previewSmartPlan(payload);
     if (command === "scan") return scanPage();
     return { ok: false, reason: "unknown_command" };
   }
 
-  window.FormMemoryContent = { version: "0.1.0", handleCommand };
+  window.FormMemoryContent = { version: "0.2.0", handleCommand };
 })(globalThis.ApplyPilot);

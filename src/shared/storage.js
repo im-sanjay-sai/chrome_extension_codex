@@ -1,5 +1,5 @@
 (function storageModule(App) {
-  const { storageKeys, defaultProfileId } = App.constants;
+  const { storageKeys, defaultProfileId, defaultSettings } = App.constants;
 
   function now() {
     return new Date().toISOString();
@@ -133,6 +133,24 @@
     return Array.isArray(result[storageKeys.rules]) ? result[storageKeys.rules] : [];
   }
 
+  async function getSettings() {
+    const result = await getMany([storageKeys.settings]);
+    return {
+      ...defaultSettings,
+      ...(result[storageKeys.settings] || {})
+    };
+  }
+
+  async function saveSettings(settings) {
+    const nextSettings = {
+      ...(await getSettings()),
+      ...settings,
+      updatedAt: now()
+    };
+    await setMany({ [storageKeys.settings]: nextSettings });
+    return nextSettings;
+  }
+
   async function saveRules(rules) {
     await setMany({ [storageKeys.rules]: rules });
     return rules;
@@ -160,10 +178,11 @@
   }
 
   async function exportAll() {
-    const [profiles, activeProfileId, rules] = await Promise.all([
+    const [profiles, activeProfileId, rules, settings] = await Promise.all([
       getProfiles(),
       getActiveProfileId(),
-      getRules()
+      getRules(),
+      getSettings()
     ]);
     return {
       app: "Form Memory",
@@ -171,7 +190,8 @@
       exportedAt: now(),
       profiles,
       activeProfileId,
-      rules
+      rules,
+      settings
     };
   }
 
@@ -182,7 +202,8 @@
     await setMany({
       [storageKeys.profiles]: payload.profiles,
       [storageKeys.activeProfileId]: payload.activeProfileId || payload.profiles[0]?.id,
-      [storageKeys.rules]: payload.rules
+      [storageKeys.rules]: payload.rules,
+      [storageKeys.settings]: payload.settings || defaultSettings
     });
   }
 
@@ -196,6 +217,8 @@
     createProfile,
     getRules,
     saveRules,
+    getSettings,
+    saveSettings,
     addRule,
     deleteRule,
     exportAll,

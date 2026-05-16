@@ -81,7 +81,8 @@ p {
 }
 
 .panel,
-.rule-summary {
+.rule-summary,
+.codex-settings {
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: 12px;
@@ -141,7 +142,7 @@ textarea:focus {
 }
 
 .secondary-actions {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   margin-top: 8px;
 }
 
@@ -171,7 +172,8 @@ button,
   display: none;
 }
 
-.rule-summary {
+.rule-summary,
+.codex-settings {
   margin-top: 12px;
 }
 
@@ -183,7 +185,30 @@ button,
 .section-title button {
   min-height: 28px;
   padding: 0 9px;
+}
+
+#clearRules {
   color: var(--danger);
+}
+
+.codex-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.hint {
+  margin-top: 8px;
+  font-size: 12px;
+}
+
+code {
+  border-radius: 4px;
+  padding: 1px 4px;
+  background: #eef2f7;
+  color: #344054;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
 }
 
 .rules-list {

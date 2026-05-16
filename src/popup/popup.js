@@ -7,12 +7,16 @@
     activeProfile: document.getElementById("activeProfile"),
     profileName: document.getElementById("profileName"),
     customValues: document.getElementById("customValues"),
+    codexWsUrl: document.getElementById("codexWsUrl"),
+    codexModel: document.getElementById("codexModel"),
+    smartFillThreshold: document.getElementById("smartFillThreshold"),
     status: document.getElementById("status"),
     rulesList: document.getElementById("rulesList")
   };
 
   let profiles = [];
   let activeProfile = null;
+  let settings = App.constants.defaultSettings;
 
   function setStatus(message, isError = false) {
     elements.status.textContent = message;
@@ -61,6 +65,28 @@
       document.getElementById(key).value = profile.values?.[key] || "";
     }
     elements.customValues.value = serializeCustomValues(profile.customValues || {});
+  }
+
+  function readSettingsForm() {
+    return {
+      codexWsUrl:
+        elements.codexWsUrl.value.trim() || App.constants.defaultSettings.codexWsUrl,
+      codexModel:
+        elements.codexModel.value.trim() || App.constants.defaultSettings.codexModel,
+      smartFillThreshold:
+        Number(elements.smartFillThreshold.value || App.constants.defaultSettings.smartFillThreshold) ||
+        App.constants.defaultSettings.smartFillThreshold
+    };
+  }
+
+  function writeSettingsForm(nextSettings) {
+    settings = {
+      ...App.constants.defaultSettings,
+      ...nextSettings
+    };
+    elements.codexWsUrl.value = settings.codexWsUrl;
+    elements.codexModel.value = settings.codexModel;
+    elements.smartFillThreshold.value = String(settings.smartFillThreshold);
   }
 
   function renderProfileSelect() {
@@ -118,10 +144,14 @@
   }
 
   async function refresh() {
-    profiles = await App.storage.getProfiles();
-    activeProfile = await App.storage.getActiveProfile();
+    [profiles, activeProfile, settings] = await Promise.all([
+      App.storage.getProfiles(),
+      App.storage.getActiveProfile(),
+      App.storage.getSettings()
+    ]);
     renderProfileSelect();
     writeProfileForm(activeProfile);
+    writeSettingsForm(settings);
     await refreshRules();
   }
 
@@ -131,6 +161,13 @@
     profiles = await App.storage.getProfiles();
     renderProfileSelect();
     setStatus("Profile saved locally.");
+  }
+
+  async function saveSettings() {
+    settings = await App.storage.saveSettings(readSettingsForm());
+    writeSettingsForm(settings);
+    setStatus("Codex settings saved.");
+    return settings;
   }
 
   async function getActiveTab() {
@@ -151,32 +188,60 @@
     }
   }
 
-  async function runPageCommand(command) {
+  async function runPageCommand(command, payload = null, options = {}) {
     await saveProfile();
     const tab = await getActiveTab();
     const allFrames = { tabId: tab.id, allFrames: true };
     const topFrame = { tabId: tab.id };
+    const preferredTarget = options.allFrames === false ? topFrame : allFrames;
     try {
-      await ensureInjected(tab.id, allFrames);
+      await ensureInjected(tab.id, preferredTarget);
     } catch (_error) {
       await ensureInjected(tab.id, topFrame);
     }
     const execute = (target) =>
       chrome.scripting.executeScript({
         target,
-        args: [command],
-        func: async (requestedCommand) => {
+        args: [command, payload],
+        func: async (requestedCommand, requestedPayload) => {
           if (!window.FormMemoryContent) return { ok: false, reason: "not_loaded" };
-          return window.FormMemoryContent.handleCommand(requestedCommand);
+          return window.FormMemoryContent.handleCommand(requestedCommand, requestedPayload);
         }
       });
     let results;
     try {
-      results = await execute(allFrames);
+      results = await execute(preferredTarget);
     } catch (_error) {
       results = await execute(topFrame);
     }
     return results.map((result) => result.result).filter(Boolean);
+  }
+
+  async function runSmartFill() {
+    await saveProfile();
+    await saveSettings();
+    setStatus("Reading fields from current page...");
+
+    const [payload] = await runPageCommand("smartPayload", null, { allFrames: false });
+    if (!payload?.ok || !payload.fields?.length) {
+      throw new Error("No visible fields found on the page.");
+    }
+
+    setStatus(`Asking Codex to plan ${payload.fields.length} field(s)...`);
+    const plan = await App.codexClient.generateFillPlan({
+      settings,
+      profile: activeProfile,
+      page: payload.page,
+      fields: payload.fields
+    });
+
+    const threshold = Number(settings.smartFillThreshold) || App.constants.defaultSettings.smartFillThreshold;
+    const filteredPlan = {
+      fills: plan.fills.filter((fill) => Number(fill.confidence || 0) >= threshold)
+    };
+
+    const [preview] = await runPageCommand("smartPreview", filteredPlan, { allFrames: false });
+    setStatus(`Codex preview opened for ${preview?.matches || 0} smart fill(s).`);
   }
 
   document.getElementById("saveProfile").addEventListener("click", () => {
@@ -220,6 +285,14 @@
     }
   });
 
+  document.getElementById("smartFill").addEventListener("click", async () => {
+    try {
+      await runSmartFill();
+    } catch (error) {
+      setStatus(error.message, true);
+    }
+  });
+
   document.getElementById("previewMatches").addEventListener("click", async () => {
     try {
       const results = await runPageCommand("scan");
@@ -237,6 +310,40 @@
     await App.storage.saveRules(rules.filter((rule) => rule.profileId !== activeProfile.id));
     await refreshRules();
     setStatus("Rules cleared for active profile.");
+  });
+
+  document.getElementById("saveSettings").addEventListener("click", () => {
+    saveSettings().catch((error) => setStatus(error.message, true));
+  });
+
+  document.getElementById("checkCodex").addEventListener("click", async () => {
+    try {
+      await saveSettings();
+      const result = await App.codexClient.readAccount(settings);
+      const account = result.account;
+      if (!account) {
+        setStatus("Codex app-server is reachable, but not logged in.", true);
+        return;
+      }
+      const label = account.email || account.type || "logged in";
+      setStatus(`Codex is connected: ${label}.`);
+    } catch (error) {
+      setStatus(error.message, true);
+    }
+  });
+
+  document.getElementById("startCodexLogin").addEventListener("click", async () => {
+    try {
+      await saveSettings();
+      const result = await App.codexClient.startBrowserLogin(settings);
+      if (result.authUrl) {
+        setStatus("OAuth tab opened. Finish login there, then click Check.");
+      } else {
+        setStatus("Codex login started.");
+      }
+    } catch (error) {
+      setStatus(error.message, true);
+    }
   });
 
   document.getElementById("exportData").addEventListener("click", async () => {

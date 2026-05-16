@@ -18,6 +18,11 @@
       "src/content/content.js"
     ],
     injectedCss: ["src/content/content.css"],
+    defaultSettings: {
+      codexWsUrl: "ws://127.0.0.1:4500",
+      codexModel: "gpt-5.5",
+      smartFillThreshold: 45
+    },
     profileFields: [
       "fullName",
       "email",

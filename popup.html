@@ -54,13 +54,33 @@
       <section class="actions" aria-label="Extension actions">
         <button id="saveProfile" class="primary" type="button">Save Profile</button>
         <button id="captureField" type="button">Capture Field</button>
-        <button id="runAutofill" type="button">Run Autofill</button>
+        <button id="smartFill" class="primary" type="button">Smart Fill</button>
       </section>
 
       <section class="secondary-actions">
+        <button id="runAutofill" type="button">Rule Fill</button>
         <button id="previewMatches" type="button">Preview Matches</button>
         <button id="exportData" type="button">Export Data</button>
         <label class="import">Import<input id="importData" type="file" accept="application/json"></label>
+      </section>
+
+      <section class="codex-settings">
+        <div class="section-title">
+          <h2>Codex smart fill</h2>
+          <button id="checkCodex" type="button">Check</button>
+        </div>
+        <label>App-server WebSocket
+          <input id="codexWsUrl" spellcheck="false" placeholder="ws://127.0.0.1:4500">
+        </label>
+        <div class="grid">
+          <label>Model<input id="codexModel" spellcheck="false" placeholder="gpt-5.5"></label>
+          <label>Min confidence<input id="smartFillThreshold" inputmode="numeric" placeholder="45"></label>
+        </div>
+        <div class="codex-actions">
+          <button id="saveSettings" type="button">Save Settings</button>
+          <button id="startCodexLogin" type="button">Start OAuth</button>
+        </div>
+        <p class="hint">Start local server first: <code>codex app-server --listen ws://127.0.0.1:4500</code></p>
       </section>
 
       <section class="rule-summary">
@@ -76,6 +96,7 @@
     <script src="src/shared/namespace.js"></script>
     <script src="src/shared/constants.js"></script>
     <script src="src/shared/storage.js"></script>
+    <script src="src/shared/codex-client.js"></script>
     <script src="src/popup/popup.js"></script>
   </body>
 </html>
