@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Form Memory</title>
+    <link rel="stylesheet" href="src/popup/popup.css">
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div>
+          <h1>Form Memory</h1>
+          <p>Teach fields once. Fill them forever.</p>
+        </div>
+        <span id="profileState" class="state">Ready</span>
+      </header>
+
+      <section class="profile-row">
+        <label>
+          Active profile
+          <select id="activeProfile"></select>
+        </label>
+        <button id="newProfile" type="button">New</button>
+      </section>
+
+      <form id="profileForm">
+        <section class="panel">
+          <label>Profile name<input id="profileName" autocomplete="off"></label>
+          <div class="grid">
+            <label>Full name<input id="fullName" autocomplete="name"></label>
+            <label>Email<input id="email" type="email" autocomplete="email"></label>
+          </div>
+          <div class="grid">
+            <label>Phone<input id="phone" autocomplete="tel"></label>
+            <label>Company<input id="company" autocomplete="organization"></label>
+          </div>
+          <label>Address<input id="address" autocomplete="street-address"></label>
+          <div class="grid grid-3">
+            <label>City<input id="city" autocomplete="address-level2"></label>
+            <label>State<input id="state" autocomplete="address-level1"></label>
+            <label>ZIP<input id="zip" autocomplete="postal-code"></label>
+          </div>
+          <div class="grid">
+            <label>Website<input id="website" placeholder="https://..."></label>
+            <label>Username<input id="username" autocomplete="username"></label>
+          </div>
+          <label>Custom values
+            <textarea id="customValues" rows="7" spellcheck="false" placeholder="fieldKey = value&#10;accountId = 12345&#10;defaultNote = Thanks"></textarea>
+          </label>
+        </section>
+      </form>
+
+      <section class="actions" aria-label="Extension actions">
+        <button id="saveProfile" class="primary" type="button">Save Profile</button>
+        <button id="captureField" type="button">Capture Field</button>
+        <button id="runAutofill" type="button">Run Autofill</button>
+      </section>
+
+      <section class="secondary-actions">
+        <button id="previewMatches" type="button">Preview Matches</button>
+        <button id="exportData" type="button">Export Data</button>
+        <label class="import">Import<input id="importData" type="file" accept="application/json"></label>
+      </section>
+
+      <section class="rule-summary">
+        <div class="section-title">
+          <h2>Saved rules</h2>
+          <button id="clearRules" type="button">Clear</button>
+        </div>
+        <div id="rulesList" class="rules-list"></div>
+      </section>
+
+      <p id="status" class="status" role="status"></p>
+    </main>
+    <script src="src/shared/namespace.js"></script>
+    <script src="src/shared/constants.js"></script>
+    <script src="src/shared/storage.js"></script>
+    <script src="src/popup/popup.js"></script>
+  </body>
+</html>

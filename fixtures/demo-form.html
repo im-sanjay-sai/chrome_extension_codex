@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Form Memory Demo</title>
+    <style>
+      body {
+        margin: 0;
+        background: #f8fafc;
+        color: #17202a;
+        font: 14px/1.45 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+
+      main {
+        max-width: 760px;
+        margin: 32px auto;
+        padding: 0 20px;
+      }
+
+      form {
+        display: grid;
+        gap: 14px;
+        border: 1px solid #d9e2ec;
+        border-radius: 8px;
+        padding: 20px;
+        background: white;
+      }
+
+      label,
+      fieldset {
+        display: grid;
+        gap: 6px;
+        margin: 0;
+        font-weight: 650;
+      }
+
+      input,
+      select,
+      textarea {
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        padding: 9px;
+        font: inherit;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Form Memory Demo</h1>
+      <p>Use this page to capture fields, save rules, clear the form, then run autofill.</p>
+
+      <form>
+        <div class="grid">
+          <label>
+            Full legal name
+            <input name="applicant_full_name" autocomplete="name">
+          </label>
+          <label>
+            Email address
+            <input type="email" name="contact_email" autocomplete="email">
+          </label>
+        </div>
+
+        <div class="grid">
+          <label>
+            Phone number
+            <input type="tel" name="phone">
+          </label>
+          <label>
+            Organization
+            <input name="company_name" autocomplete="organization">
+          </label>
+        </div>
+
+        <label>
+          Mailing address
+          <input name="mailing_address" autocomplete="street-address">
+        </label>
+
+        <div class="grid">
+          <label>
+            State
+            <select name="region">
+              <option value="">Choose</option>
+              <option>CA</option>
+              <option>NY</option>
+              <option>TX</option>
+              <option>WA</option>
+            </select>
+          </label>
+          <label>
+            Website
+            <input type="url" name="website">
+          </label>
+        </div>
+
+        <fieldset>
+          <legend>Contact preference</legend>
+          <label><input type="radio" name="contact_pref" value="Email"> Email</label>
+          <label><input type="radio" name="contact_pref" value="Phone"> Phone</label>
+        </fieldset>
+
+        <label>
+          Internal account ID
+          <input name="account_identifier">
+        </label>
+
+        <label>
+          Notes
+          <textarea name="notes" rows="5"></textarea>
+        </label>
+      </form>
+    </main>
+  </body>
+</html>

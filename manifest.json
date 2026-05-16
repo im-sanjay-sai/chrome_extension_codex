@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "Form Memory",
+  "version": "0.1.0",
+  "description": "Personal form memory: capture fields once, replay autofill rules anywhere.",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "host_permissions": ["http://*/*", "https://*/*"],
+  "action": {
+    "default_title": "Form Memory",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": [
+        "src/shared/namespace.js",
+        "src/shared/constants.js",
+        "src/shared/storage.js",
+        "src/shared/fake-data.js",
+        "src/shared/dom-signature.js",
+        "src/shared/fill-engine.js",
+        "src/content/content.js"
+      ],
+      "css": ["src/content/content.css"],
+      "run_at": "document_idle",
+      "all_frames": true
+    }
+  ]
+}
